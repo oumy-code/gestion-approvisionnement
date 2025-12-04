@@ -1,0 +1,208 @@
+@model Models.Approvisionnement
+@{
+    ViewData["Title"] = "Créer Approvisionnement";
+    var articlesAjoutes = ViewBag.ArticlesAjoutes as List<Models.ApprovisionnementArticle> ?? new List<Models.ApprovisionnementArticle>();
+}
+
+<style>
+/* ====== Ton CSS existant ====== */
+.page-container { padding: 30px; background-color: #f5f5f5; min-height: 100vh; }
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+.page-title { font-size: 24px; font-weight: 600; color: #1a1a1a; margin: 0; }
+.btn-retour { background-color: transparent; color: #007bff; padding: 8px 16px; border: 1px solid #007bff; border-radius: 4px; cursor: pointer; font-weight: 500; text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.btn-retour:hover { background-color: #007bff; color: white; }
+.form-container { background-color: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; }
+.form-content { padding: 30px; }
+.section-row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 30px; }
+.section { display: flex; flex-direction: column; }
+.section-title { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #e0e0e0; }
+.form-group { display: flex; flex-direction: column; margin-bottom: 20px; }
+.form-group label { font-weight: 500; margin-bottom: 8px; color: #333; font-size: 14px; }
+.form-group input, .form-group select, .form-group textarea { padding: 10px 12px; border: 1px solid #d0d0d0; border-radius: 4px; font-size: 14px; background-color: white; transition: border-color 0.2s; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #007bff; }
+.form-group textarea { resize: vertical; min-height: 80px; }
+.input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.readonly-input { background-color: #f8f8f8; color: #666; }
+.btn-ajouter-article { background-color: transparent; color: #007bff; padding: 8px 16px; border: 1px dashed #007bff; border-radius: 4px; cursor: pointer; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 20px; }
+.btn-ajouter-article:hover { background-color: #f0f7ff; }
+.articles-section { margin-top: 30px; }
+.articles-header { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 15px; }
+.articles-table { width: 100%; border-collapse: collapse; background-color: white; border: 1px solid #e0e0e0; border-radius: 4px; }
+.articles-table th { background-color: #fafafa; padding: 12px 15px; text-align: left; font-weight: 600; font-size: 13px; color: #555; border-bottom: 1px solid #e0e0e0; }
+.articles-table td { padding: 12px 15px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #333; }
+.articles-table tbody tr:hover { background-color: #f9f9f9; }
+.articles-table tfoot td { font-weight: 600; background-color: #fafafa; border-top: 2px solid #e0e0e0; border-bottom: none; }
+.table-empty { text-align: center; padding: 40px; color: #999; font-size: 14px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 12px; padding: 20px 30px; background-color: #fafafa; border-top: 1px solid #e0e0e0; }
+.btn-annuler { background-color: white; color: #666; padding: 10px 24px; border: 1px solid #d0d0d0; border-radius: 4px; cursor: pointer; font-weight: 500; font-size: 14px; }
+.btn-annuler:hover { background-color: #f5f5f5; }
+.btn-submit { background-color: #007bff; color: white; padding: 10px 24px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; font-size: 14px; }
+.btn-submit:hover { background-color: #0056b3; }
+</style>
+
+<div class="page-container">
+    <div class="page-header">
+        <h1 class="page-title">Nouvel approvisionnement</h1>
+        <a href="/Approvisionnement/Lister" class="btn-retour">← Retour à la liste</a>
+    </div>
+
+    <form method="post" asp-action="Creer" id="approForm">
+        <div class="form-container">
+            <div class="form-content">
+                <div class="section-row">
+                    <div class="section">
+                        <h3 class="section-title">Informations générales</h3>
+                        <div class="form-group">
+                            <label>Date d'approvisionnement</label>
+                            <input type="date" name="dateApprovisionnement" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Fournisseur</label>
+                            <select name="fournisseurId" required>
+                                <option value="">Sélectionner un fournisseur</option>
+                                @foreach (var f in ViewBag.Fournisseurs)
+                                {
+                                    <option value="@f.Id">@f.Nom</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Référence</label>
+                            <input type="text" name="reference" placeholder="Référence de l'approvisionnement" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Observations</label>
+                            <textarea name="observation"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">Détails de l'approvisionnement</h3>
+                        <div class="form-group">
+                            <label>Article</label>
+                            <select id="articleSelect">
+                                <option value="">Sélectionner un article</option>
+                                @foreach(var a in ViewBag.Articles)
+                                {
+                                    <option value="@a.Id" data-prix="@a.PrixUnitaire">@a.Designation (@a.PrixUnitaire FCFA)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <div class="form-group">
+                                <label>Quantité</label>
+                                <input type="number" id="quantiteInput" value="1" min="1" />
+                            </div>
+                            <div class="form-group">
+                                <label>Prix unitaire (FCFA)</label>
+                                <input type="text" id="prixUnitaire" class="readonly-input" readonly value="0" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Montant total (FCFA)</label>
+                            <input type="text" id="montantTotal" class="readonly-input" readonly value="0" />
+                        </div>
+                        <button type="button" class="btn-ajouter-article" onclick="ajouterArticle()">+ Ajouter un article</button>
+                    </div>
+                </div>
+
+                <div class="articles-section">
+                    <h3 class="articles-header">Articles ajoutés</h3>
+                    <table class="articles-table" id="articlesTable">
+                        <thead>
+                            <tr>
+                                <th>Article</th>
+                                <th>Quantité</th>
+                                <th>Prix unitaire</th>
+                                <th>Montant</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(var art in articlesAjoutes)
+                            {
+                                <tr data-articleid="@art.ArticleId">
+                                    <td>@art.Article.Designation<input type="hidden" name="articleIds" value="@art.ArticleId" /></td>
+                                    <td>@art.Quantite<input type="hidden" name="quantites" value="@art.Quantite" /></td>
+                                    <td>@art.PrixUnitaire</td>
+                                    <td>@art.Montant</td>
+                                    <td><button type="button" onclick="supprimerArticle(this)">Supprimer</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3"><strong>Total:</strong></td>
+                                <td colspan="2" id="totalFinal">@articlesAjoutes.Sum(x => x.Montant)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-annuler" onclick="window.location.href='/Approvisionnement/Lister'">Annuler</button>
+                <button type="submit" class="btn-submit">Enregistrer l'approvisionnement</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+const articleSelect = document.getElementById('articleSelect');
+const quantiteInput = document.getElementById('quantiteInput');
+const prixUnitaireInput = document.getElementById('prixUnitaire');
+const montantTotalInput = document.getElementById('montantTotal');
+const articlesTableBody = document.querySelector('#articlesTable tbody');
+const totalFinal = document.getElementById('totalFinal');
+
+let total = parseFloat(totalFinal.textContent) || 0;
+
+articleSelect.addEventListener('change', () => {
+    const selectedOption = articleSelect.options[articleSelect.selectedIndex];
+    const prix = parseFloat(selectedOption.getAttribute('data-prix') || 0);
+    prixUnitaireInput.value = prix;
+    montantTotalInput.value = (prix * parseInt(quantiteInput.value)).toFixed(2);
+});
+
+quantiteInput.addEventListener('input', () => {
+    const prix = parseFloat(prixUnitaireInput.value || 0);
+    montantTotalInput.value = (prix * parseInt(quantiteInput.value || 1)).toFixed(2);
+});
+
+function ajouterArticle() {
+    const articleId = articleSelect.value;
+    const articleText = articleSelect.options[articleSelect.selectedIndex].text;
+    const quantite = parseInt(quantiteInput.value);
+    const prix = parseFloat(prixUnitaireInput.value);
+    const montant = prix * quantite;
+
+    if(!articleId) { alert('Sélectionnez un article'); return; }
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+        <td>${articleText}<input type="hidden" name="articleIds" value="${articleId}" /></td>
+        <td>${quantite}<input type="hidden" name="quantites" value="${quantite}" /></td>
+        <td>${prix}</td>
+        <td>${montant}</td>
+        <td><button type="button" onclick="supprimerArticle(this)">Supprimer</button></td>
+    `;
+    articlesTableBody.appendChild(tr);
+
+    total += montant;
+    totalFinal.textContent = total.toFixed(2);
+
+    articleSelect.selectedIndex = 0;
+    quantiteInput.value = 1;
+    prixUnitaireInput.value = 0;
+    montantTotalInput.value = 0;
+}
+
+function supprimerArticle(btn) {
+    const row = btn.closest('tr');
+    const montant = parseFloat(row.cells[3].textContent);
+    total -= montant;
+    totalFinal.textContent = total.toFixed(2);
+    row.remove();
+}
+</script>

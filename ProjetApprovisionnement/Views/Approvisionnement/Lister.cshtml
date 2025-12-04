@@ -1,0 +1,139 @@
+@model IEnumerable<Models.Approvisionnement>
+@{
+    ViewData["Title"] = "Lister Approvisionnements";
+
+    // Calcul du total général de tous les approvisionnements
+    decimal totalGeneral = Model.Sum(a => a.Articles.Sum(x => x.Montant));
+}
+
+<style>
+    /* Couleurs des statuts */
+    .badge-Recu { background-color: #28a745; }   /* vert */
+    .badge-EnAttente { background-color: #ffc107; }
+    .badge-Valide { background-color: #28a745; }
+    .badge-Annule { background-color: #dc3545; }
+
+    /* Styles existants */
+    .compte-container { padding: 30px; background-color: #f8f9fa; min-height: 100vh; }
+    .compte-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .compte-header h1 { font-size: 28px; font-weight: 600; color: #333; margin: 0; }
+    .btn-nouveau { background-color: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; text-decoration: none; display: inline-block; }
+    .btn-nouveau:hover { background-color: #0056b3; color: white; }
+    .filters-section { display: flex; gap: 15px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+    .filters-section select, .filters-section input { padding: 8px 12px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px; }
+    .filters-date { margin-bottom: 20px; }
+    .btn-action { padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 14px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-view { background-color: #17a2b8; color: white; }
+    .btn-view:hover { background-color: #117a8b; }
+    .btn-edit { background-color: #ffc107; color: white; }
+    .btn-edit:hover { background-color: #e0a800; }
+    .btn-delete { background-color: #dc3545; color: white; }
+    .btn-delete:hover { background-color: #c82333; }
+    .table-container { background-color: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); overflow: hidden; }
+    .compte-table { width: 100%; border-collapse: collapse; }
+    .compte-table thead { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+    .compte-table th { padding: 15px; text-align: left; font-weight: 600; color: #495057; font-size: 14px; }
+    .compte-table td { padding: 12px 15px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #333; vertical-align: top; }
+    .compte-table tbody tr:hover { background-color: #f8f9fa; }
+    .badge { padding: 6px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; color: white; }
+    .pagination-container { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 25px; padding: 20px; }
+    .pagination-container a, .pagination-container span { padding: 8px 12px; border: 1px solid #dee2e6; background-color: white; color: #333; text-decoration: none; border-radius: 4px; cursor: pointer; }
+    .pagination-container .active { background-color: #007bff; color: white; border-color: #007bff; }
+    .pagination-container a:hover:not(.active) { background-color: #f8f9fa; }
+</style>
+
+<div class="compte-container">
+    <div class="compte-header">
+        <h1>Liste des approvisionnements</h1>
+        <a href="/Approvisionnement/Creer" class="btn-nouveau">Créer un nouvel approvisionnement</a>
+    </div>
+
+    <div class="filters-section">
+        <select disabled>
+            <option value="">-- Filtrer par fournisseur --</option>
+        </select>
+        <select disabled>
+            <option value="">-- Filtrer par article --</option>
+        </select>
+    </div>
+
+    <div class="filters-date">
+        <form method="get" style="display:flex; gap:10px; align-items:center;">
+            <label>Date début:</label>
+            <input type="date" name="dateDebut" value="@ViewBag.DateDebut" />
+            <label>Date fin:</label>
+            <input type="date" name="dateFin" value="@ViewBag.DateFin" />
+            <button type="submit" class="btn-nouveau">Filtrer</button>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table class="compte-table">
+            <thead>
+                <tr>
+                    <th>Référence</th>
+                    <th>Date</th>
+                    <th>Fournisseur</th>
+                    <th>Articles</th>
+                    <th>Montant</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var a in Model)
+                {
+                    <tr>
+                        <td>@a.Reference</td>
+                        <td>@a.DateApprovisionnement.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@a.Fournisseur.Nom</td>
+                        <td>@a.Articles.Count()</td>
+                        <td>@a.Articles.Sum(x => x.Montant).ToString("C")</td>
+                        <td>
+                            @{
+                                string statutCss = a.Statut.ToString().Replace(" ", "").Replace("é","e").Replace("è","e");
+                            }
+                            <span class="badge badge-@statutCss">@a.Statut</span>
+                        </td>
+                        <td>
+                            <button class="btn-action btn-view">👁️</button>
+                            <button class="btn-action btn-edit">✏️</button>
+                            <button class="btn-action btn-delete">🗑️</button>
+                        </td>
+                    </tr>
+                }
+
+                <!-- Ligne total général -->
+                <tr style="font-weight:bold; background-color:#f1f1f1;">
+                    <td colspan="4">Total général</td>
+                    <td>@totalGeneral.ToString("C")</td>
+                    <td colspan="2"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination-container">
+        @if(ViewBag.CurrentPage > 1)
+        {
+            <a href="?page=@(ViewBag.CurrentPage-1)&dateDebut=@ViewBag.DateDebut&dateFin=@ViewBag.DateFin">Précédent</a>
+        }
+
+        @for(int i = 1; i <= ViewBag.TotalPages; i++)
+        {
+            if(i == ViewBag.CurrentPage)
+            {
+                <span class="active">@i</span>
+            }
+            else
+            {
+                <a href="?page=@i&dateDebut=@ViewBag.DateDebut&dateFin=@ViewBag.DateFin">@i</a>
+            }
+        }
+
+        @if(ViewBag.CurrentPage < ViewBag.TotalPages)
+        {
+            <a href="?page=@(ViewBag.CurrentPage+1)&dateDebut=@ViewBag.DateDebut&dateFin=@ViewBag.DateFin">Suivant</a>
+        }
+    </div>
+</div>
